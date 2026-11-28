@@ -1,6 +1,12 @@
 ---
 name: Slow full Openwrt Build
 
+# n3n-be as a package in OpenWrt's own tree, at its main branch, for
+# x86/64: the toolchain and all, hours of a runner.  It tells whether the
+# package still builds with the OpenWrt to come - openwrt.yml builds the
+# packages of each push with the SDKs of the releases, in minutes.  By
+# hand, or by a push to the branch "openwrt".
+
 # yamllint disable-line rule:truthy
 on:
   push:
@@ -14,7 +20,7 @@ permissions:
 
 jobs:
   build:
-    name: Build ipkg
+    name: Build the packages
     runs-on: ubuntu-latest
 
     defaults:
@@ -23,40 +29,46 @@ jobs:
 
     steps:
       - name: Checkout openwrt
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: openwrt
           repository: openwrt/openwrt
 
       - name: Set openwrt ref
         run: |
-          echo "OPENWRT_REF=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+          echo "OPENWRT_REF=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
           git rev-parse --short HEAD
 
+      # into n3n, where the build below takes the source from
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
-          path: src
+          path: n3n
           fetch-depth: 0
 
       - name: Fix Checkout
         run: |
           git fetch --force --tags
-        working-directory: src
+        working-directory: n3n
 
-      - name: Set ref
+      # what packages/openwrt/Makefile makes its version and source of,
+      # as openwrt.yml sets it
+      - name: Set environment for OpenWrt
         run: |
-          echo "N3N_REF=$(./scripts/version.sh)" >> $GITHUB_ENV
-          ./scripts/version.sh
-        working-directory: src
+          echo "BUILD_VERSION=$(scripts/version.sh)" >> "$GITHUB_ENV"
+          echo "BUILD_SOURCE_URL=https://github.com/${{github.repository}}" \
+            >> "$GITHUB_ENV"
+          echo "BUILD_SOURCE_REF=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          cat "$GITHUB_ENV"
+        working-directory: n3n
 
-      - name: Copy src package definition into openwrt
+      - name: Copy package definition into openwrt
         run: |
-          cp -r src/packages/openwrt openwrt/package/n3n-be
+          cp -r n3n/packages/openwrt openwrt/package/n3n-be
         working-directory: ./
 
       - name: Cache openwrt source downloads
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: openwrt/dl
           key: openwrt-dl-${{ env.OPENWRT_REF }}
@@ -81,28 +93,23 @@ jobs:
 
       - name: Build openwrt build environment
         run: |
-          make -j `nproc` tools/install toolchain/install
+          make -j "$(nproc)" tools/install toolchain/install
 
-      - name: Build dependancies
+      - name: Build the packages
         run: |
-          make -j `nproc` package/libs/libpcap/compile
-
-      - name: Build openwrt packages
-        env:
-          PKG_VERSION: ${{ env.N3N_REF }}
-        run: |
-          echo "Build for $PKG_VERSION"
-          export PKG_VERSION
+          echo "Build for $BUILD_VERSION"
           make package/n3n-be/clean V=s
-          make package/n3n-be/prepare USE_SOURCE_DIR=$GITHUB_WORKSPACE/n3n V=s
-          make package/n3n-be/compile V=s
+          # the checkout, for compile too: else compile wants the source
+          # downloaded, which only works for the default branch
+          make package/n3n-be/prepare USE_SOURCE_DIR="$GITHUB_WORKSPACE/n3n" \
+            V=s
+          make package/n3n-be/compile USE_SOURCE_DIR="$GITHUB_WORKSPACE/n3n" \
+            V=s
 
-# FIXME: add a way to run the test suite!
-#      - name: Run embedded tests
-#        run: make test
-
-      - name: Upload built artifacts
+      # .apk since OpenWrt 25.12, .ipk before
+      - name: Upload the packages
         uses: actions/upload-artifact@v6
         with:
-          name: built-ipkgs
-          path: openwrt/bin/packages/*/base/*.ipk
+          name: openwrt-main-x86_64
+          path: openwrt/bin/packages/*/base/n3n-be-*
+          if-no-files-found: error
