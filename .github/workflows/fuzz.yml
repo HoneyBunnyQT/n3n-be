@@ -2,9 +2,10 @@
 name: Fuzz
 
 # The fuzz targets of tests/fuzz, with libFuzzer, AddressSanitizer and
-# UndefinedBehaviorSanitizer: a minute each on every push and pull
-# request, a quick check that nothing in the diff crashes them.  The
-# corpus a run grows is kept in the cache for the next one.
+# UndefinedBehaviorSanitizer: a minute each, a quick check that nothing
+# new crashes them - every night that brought commits (nightly.yml), on
+# a push that changes the targets themselves, and on a pull request.
+# The corpus a run grows is kept in the cache for the next one.
 #
 # The search that runs long, and the netns spray scenarios, are nightly
 # in a private repository (its logs, with the seeds and inputs of what
@@ -20,8 +21,12 @@ name: Fuzz
 # yamllint disable-line rule:truthy
 on:
   push:
+    paths:
+      - 'tests/fuzz/**'
+      - '.github/workflows/fuzz.yml'
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

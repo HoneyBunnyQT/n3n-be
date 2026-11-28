@@ -4,6 +4,15 @@ name: Quick Tests
 # yamllint disable-line rule:truthy
 on:
   push:
+    # not for a push of docs only, which pages.yml builds (mkdocs
+    # --strict, as the lint job) - but for the reference of the options,
+    # which the lint job holds against the program
+    paths:
+      - '**'
+      - '!docs/**/*.md'
+      - '!docs/images/**'
+      - '!mkdocs.yml'
+      - 'docs/configure/Options.md'
   pull_request:
   workflow_dispatch:
 

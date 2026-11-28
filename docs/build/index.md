@@ -46,7 +46,7 @@ Configuration](BuildConfig.md).
 ## Branches and tags
 
 - `main` is where development happens: what goes into the next release,
-  tested by CI on every push, but not released yet.
+  tested by CI on every push and every night, but not released yet.
 - The releases are tags, `3.4.8` say, see [Releasing](../develop/Releasing.md).
 - `fixes` collects fixes of n3n-be's that apply to upstream n3n as well,
   one commit per topic, for upstream to take or not.

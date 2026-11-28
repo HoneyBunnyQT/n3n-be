@@ -10,8 +10,10 @@ name: Coverage
 
 # yamllint disable-line rule:truthy
 on:
-  push:
+  # every night that brought commits (nightly.yml), and by hand: a
+  # quarter of an hour of a runner, and a report nobody reads per push
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

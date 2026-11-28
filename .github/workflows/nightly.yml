@@ -1,0 +1,100 @@
+---
+name: Nightly
+
+# What is too much for every push, once a night - if main got commits
+# since the night before: tests.yml with all of its jobs (macOS, Windows,
+# the packages and cross builds, which a push runs only where its files
+# say so), the sanitizers over all the netns scenarios, the BSDs, the
+# fuzz targets, the coverage report, the build on Windows.
+#
+# A push runs the quick tests, the tests on Linux with each sanitizer,
+# the netns scenarios, the interop and the benchmark: what finds most,
+# for a quarter of the runner minutes all of it took - and macOS minutes
+# count ten times, Windows' twice.  By hand ("Run workflow") at any time,
+# as each of the workflows it calls.
+
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    # 02:23 UTC
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    name: Commits since the last night?
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          # by hand: always.  At night: the commit of the scheduled run
+          # before this one - run or not, it says where main was then.
+          # None before (the first night): nothing to hold main against,
+          # so not yet.  No answer: rather once too often
+          run=true
+          if [ "$EVENT" = schedule ]; then
+            runs="repos/$REPO/actions/workflows/nightly.yml/runs"
+            last=$(gh api "$runs?event=schedule&per_page=5" --jq \
+              "[.workflow_runs[] | select(.id != $RUN_ID)][0].head_sha") \
+              || last=unknown
+            echo "the night before: ${last:-none}, now: $GITHUB_SHA"
+            case "$last" in
+              "$GITHUB_SHA"|""|null) run=false ;;
+            esac
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
+  tests:
+    name: Testing
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    uses: ./.github/workflows/tests.yml
+    # Codecov's token, for the Linux job's upload
+    secrets: inherit
+
+  sanitizers:
+    name: Sanitizers
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    uses: ./.github/workflows/sanitizers.yml
+
+  bsd:
+    name: BSD
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    uses: ./.github/workflows/slow_bsd.yml
+
+  fuzz:
+    name: Fuzz
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    uses: ./.github/workflows/fuzz.yml
+
+  windows:
+    name: Quick Tests (Windows)
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    uses: ./.github/workflows/quick_windows.yml
+
+  coverage:
+    name: Coverage
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    # the upload to Codecov, tokenless
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/coverage.yml

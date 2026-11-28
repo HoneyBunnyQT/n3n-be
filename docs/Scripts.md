@@ -88,6 +88,13 @@ as long before each one after.  For the CI's steps that fetch from the
 network (`brew install`, `choco install`), which fail now and then for
 reasons of the runner's, as a name it cannot resolve.
 
+### `ci_scope.sh`
+
+Tells `tests.yml` which of its jobs a run needs: those on macOS and
+Windows runners and the packages only where a push's files say so, all of
+them at night, for a pull request and by hand - see
+[Testing](develop/testing.md#what-runs-when).
+
 ## Monitoring and statistics
 
 ### `munin/n3n_`

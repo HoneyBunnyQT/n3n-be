@@ -11,7 +11,10 @@ tag; 3.4.8 (2026-10-15) was its first release.
 
 ## What a release is
 
-An annotated tag, `3.4.8` say, on a commit whose `VERSION` says the same.
+An annotated tag, `3.4.8` say, on a commit whose `VERSION` says the same -
+one that the workflow `Nightly` passed, run by hand if the night has not
+come yet: a push alone runs neither macOS nor Windows, the BSDs or the
+packages (see [Testing](testing.md#what-runs-when)).
 From the tag, the workflow `Release` builds:
 
 | file | for | built |

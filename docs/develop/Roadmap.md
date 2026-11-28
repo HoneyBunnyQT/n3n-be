@@ -1041,7 +1041,7 @@ is written down before any v4 code: [the peer protocol](PeerProtocol.md)
       `release.yml` makes for tags after 3.4.8, and FEC, whose wire format
       the first release with it fixes.  Open: the channels (apt
       repository, AUR, COPR, Obtainium / IzzyOnDroid), an OpenWrt feed
-      (`slow_openwrt.yml` is stale, see Scratchpad).  OpenWrt packages
+      (`slow_openwrt.yml`, see Scratchpad).  OpenWrt packages
       (asked 2026-10-25, after n42n/n3n#80, armv7 for an IPQ40xx router):
       `.github/workflows/openwrt.yml`, called by tests.yml and
       release.yml - `.apk` for 25.12 for nine package architectures
@@ -1312,6 +1312,24 @@ is written down before any v4 code: [the peer protocol](PeerProtocol.md)
 - [x] TSan in CI (`sanitizers.yml`, job `tsan`): unit and builtin tests,
       the quick netns scenarios and the `*-threads` ones (packet threads,
       and the resolver thread of every daemon).  Nothing found so far
+- [x] CI on a diet (2026-11-28): every push ran twelve workflows, some
+      245 runner minutes as GitHub counts them (macOS ten times, Windows
+      twice) - sixteen pushes on 2026-11-16 alone, and the month's
+      minutes were gone.  Now a push runs what finds most (quick tests,
+      Linux with each sanitizer, the build for Windows, all netns
+      scenarios, interop, benchmark: some 65 minutes); a push of pages
+      of the docs only `pages.yml`; macOS, Windows, the BSDs and the
+      packages on a push only where its files are theirs
+      (`scripts/ci_scope.sh`, the job "scope" of tests.yml; paths in
+      the workflows); and all of it - the sanitizers over all netns
+      scenarios, fuzz and coverage too - every night that brought
+      commits (`nightly.yml`, which calls the others; the first night
+      only notes where main is), for a pull request and by hand.  What
+      only the night's jobs find shows a night later: the price.  Before
+      (2026-11-16): `scripts/ci_retry.sh` for brew and choco installs
+      (a runner that could not resolve ghcr.io; NSIS not installed), one
+      macOS build instead of three (jobs waiting 15 minutes for a macOS
+      runner, cancelled)
 - [x] Big endian, 32 bit and strict alignment: unit and builtin tests under
       qemu for s390x, mips and aarch64 in CI (`scripts/test_qemu.sh`).
       Found and fixed: Speck (also header encryption) and ChaCha20 broken
@@ -1800,9 +1818,10 @@ Open, in rough order:
   without reports: done, scheme 5, 2026-11-16.)
 - GNOME and NetworkManager: why the first tries in use went badly.
 - `slow_openwrt.yml` (the `openwrt` branch, or by hand; `openwrt.yml`
-  builds the packages meanwhile): stale - it checks out to `src` and
-  builds `$GITHUB_WORKSPACE/n3n`, sets `PKG_VERSION` where the package
-  takes `BUILD_VERSION`, and compiles without `USE_SOURCE_DIR`.
+  builds the packages meanwhile): written anew 2026-11-28 as
+  `openwrt.yml` does it (the checkout in `n3n`, `BUILD_VERSION`,
+  `USE_SOURCE_DIR` for compile too, actions that still run, no libpcap) -
+  not run yet: hours of a runner, when there are minutes for it.
 - IPv6 inside the tunnel: on a phone, then Windows and the BSDs.
 - All traffic through an exit peer on Windows: the page's buttons and
   the tray by hand (Next).

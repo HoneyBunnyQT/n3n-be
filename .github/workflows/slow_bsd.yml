@@ -1,15 +1,28 @@
 ---
 name: Slow BSD test job
 
-# On every push, as the other systems: run only for pull requests and
-# releases, it went unseen that the BSDs no longer built.  Not for a
-# release: release.yml builds it, and a release ran this job as the
-# workflow file of its tag, once for each of its events
+# Every night that brought commits (nightly.yml), and on a push that
+# changes what is the BSDs' own or what every system builds with: run
+# only for pull requests and releases, it went unseen that the BSDs no
+# longer built - a night later is seen soon enough, and every push spent
+# three VMs on it.  Not for a release: release.yml builds it, and a
+# release ran this job as the workflow file of its tag, once for each of
+# its events
 # yamllint disable-line rule:truthy
 on:
   push:
+    paths:
+      - 'src/tuntap_freebsd.c'
+      - 'src/tuntap_netbsd.c'
+      - 'Makefile'
+      - '*/Makefile'
+      - 'configure.ac'
+      - 'autogen.sh'
+      - 'config.mak.in'
+      - '.github/workflows/slow_bsd.yml'
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

@@ -14,16 +14,40 @@ SPDX-FileCopyrightText: Copyright Honey Bunny QT
 | unit tests: the programs `tools/tests-*`, against `tests/*.expected` | `make test.units` | yes |
 | builtin tests: commands of the program itself, see below | `make test.builtin` | yes |
 | integration tests: supernodes and edges on this host, checked with `n3n-be-ctl` | `make test.integration` | yes |
-| fuzz targets: the receive path (header decryption, PDU decoders, transforms, TCP framing), their regression corpus and generated seeds replayed; libFuzzer searching, see [tests/fuzz](https://github.com/HoneyBunnyQT/n3n-be/blob/main/tests/fuzz/README.md) | `make test.fuzz`; `make fuzz FUZZ=libfuzzer`; at running daemons `run.py @spray`, see [Testing behind NATs](netns_testing.md#mutated-pdus-spray) | yes: replayed in `make test` and under the sanitizers; libFuzzer a minute per target on every push and pull request (`fuzz.yml`); the long searches and the spray scenarios run nightly out of band (a private repository, so a crash is not disclosed before its fix); spray for 20s with the NAT tests |
+| fuzz targets: the receive path (header decryption, PDU decoders, transforms, TCP framing), their regression corpus and generated seeds replayed; libFuzzer searching, see [tests/fuzz](https://github.com/HoneyBunnyQT/n3n-be/blob/main/tests/fuzz/README.md) | `make test.fuzz`; `make fuzz FUZZ=libfuzzer`; at running daemons `run.py @spray`, see [Testing behind NATs](netns_testing.md#mutated-pdus-spray) | yes: replayed in `make test` and under the sanitizers; libFuzzer a minute per target every night and on every pull request (`fuzz.yml`); the long searches and the spray scenarios run nightly out of band (a private repository, so a crash is not disclosed before its fix); spray for 20s with the NAT tests |
 | NAT tests: edges and supernodes in network namespaces behind emulated NATs, see [Testing behind NATs](netns_testing.md) | `make test.netns` (the quick ones), `make test.netns.full` (needs root) | yes, all of them on every push (`netns.yml`); the interop ones in `interop.yml`, with upstream's last release and n2n, and weekly with upstream n3n's current main (`upstream.yml`) |
-| macOS: an edge on a `utun` device, pinged through it (IPv4 and IPv6) from the host by way of a second edge on a socketpair (`tuntap.fd`) | `sudo python3 tests/macos/utun.py` on a Mac | yes, in the macOS job of `tests.yml` |
+| macOS: an edge on a `utun` device, pinged through it (IPv4 and IPv6) from the host by way of a second edge on a socketpair (`tuntap.fd`) | `sudo python3 tests/macos/utun.py` on a Mac | yes, in the macOS job of `tests.yml`: every night, and on a push that changes what is macOS' own |
 | NetworkManager (`nm/`, `./configure --with-network-manager`): the configuration of a connection, its import and export (`tests-nm-conf`); the settings page in GTK 4 and 3, as GNOME's Settings and nm-connection-editor load it; NetworkManager itself, with a D-Bus of its own in network namespaces: import, export, connect, a ping through the edge, all traffic through an exit peer with its DNS server, an exit chosen while connected (D-Bus, as a user and as root), nothing left after; and the Shell extension in GNOME Shell on Xvfb against that NetworkManager | `make test.units`; `xvfb-run python3 tests/nm/editor.py 4.0 nm tests/nm/edge.conf`; `sudo N3N_NM_HOLD=tests/nm/shell.sh tests/nm/netns.sh` | yes (`netns.yml`) |
 | other CPUs: big endian, 32 bit, ARM, under qemu-user | `scripts/test_qemu.sh`, see below | yes |
 | other CPUs on the wire: an edge and a supernode built for s390x, mips or arm64 in the NAT tests, next to the host's | `run.py @cross`, see [Testing behind NATs](netns_testing.md#other-cpus-cross) | yes (`netns.yml`) |
 | an edge-only build (`./configure --disable-relay`) | the unit and builtin tests | yes |
 | the options reference is up to date | `make options.check` | yes |
-| sanitizers: all of the above but lint and qemu, with AddressSanitizer and UndefinedBehaviorSanitizer built in, every finding fatal | see below | yes, on every push (`sanitizers.yml`), the NAT tests too |
-| coverage: which lines of `src/` and `apps/` the tests reach (unit, builtin, integration, fuzz corpus, NAT tests) | see below | yes, on every push (`coverage.yml`): the report in the run's summary and as an artifact, and on Codecov |
+| sanitizers: all of the above but lint and qemu, with AddressSanitizer and UndefinedBehaviorSanitizer built in, every finding fatal | see below | yes: every night (`sanitizers.yml`), the NAT tests too; on every push the tests of `make test` with each of the two (`tests.yml`) |
+| coverage: which lines of `src/` and `apps/` the tests reach (unit, builtin, integration, fuzz corpus, NAT tests) | see below | yes, every night (`coverage.yml`): the report in the run's summary and as an artifact, and on Codecov |
+
+### What runs when
+
+GitHub's runners are not for free, least of all those of macOS (their
+minutes count ten times) and Windows (twice), so not everything runs on
+every push:
+
+- **A push** runs the quick tests (`quick.yml`: a smoke test, lint, the
+  other CPUs under qemu), the tests on Linux and with each sanitizer, and
+  the build for Windows (`tests.yml`), all NAT tests (`netns.yml`), the
+  interop tests and the benchmark.  A push of nothing but pages of the
+  docs builds the docs (`pages.yml`), and no more.
+- **Where a push changes what is a system's own**, that system's jobs
+  run as well: Windows (`src/win32`, the service, the tray app, the
+  installer), macOS, the BSDs, the packages - and all of them where it
+  changes what every system builds with (`configure.ac`, the Makefiles):
+  the job "scope" of `tests.yml`, `scripts/ci_scope.sh`.
+- **Every night** that brought commits to `main` (`nightly.yml`): all
+  jobs of `tests.yml` - macOS, Windows, the packages for Debian, RPM and
+  OpenWrt, the cross builds -, the sanitizers over all NAT tests, the
+  BSDs, the fuzz targets, the coverage report.  So what only those find
+  shows a night later, not a push later.
+- **A pull request** runs all of it; and each workflow runs by hand
+  ("Run workflow"), `nightly.yml` for all of the night's.
 
 `make test` runs the first five and the quick NAT tests (which skip
 themselves without root).  A change that touches the protocol, NAT

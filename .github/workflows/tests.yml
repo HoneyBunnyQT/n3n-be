@@ -2,16 +2,54 @@
 name: Testing
 
 # (A release is made by release.yml, which builds its packages)
+#
+# On a push, the jobs on macOS and Windows runners and the packages run
+# only where its files say so (the job "scope", scripts/ci_scope.sh):
+# they take most of this workflow's time, macOS minutes count ten times
+# and Windows' twice, and most pushes change nothing they would find.
+# All of them run every night that brought commits (nightly.yml), on a
+# pull request, and by hand.
 # yamllint disable-line rule:truthy
 on:
   push:
+    # not for a push of docs only, which pages.yml builds (mkdocs
+    # --strict, as the lint job) - but for the reference of the options,
+    # which the lint job holds against the program
+    paths:
+      - '**'
+      - '!docs/**/*.md'
+      - '!docs/images/**'
+      - '!mkdocs.yml'
+      - 'docs/configure/Options.md'
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
+  scope:
+    name: What this run needs
+    runs-on: ubuntu-latest
+    outputs:
+      macos: ${{ steps.scope.outputs.macos }}
+      windows: ${{ steps.scope.outputs.windows }}
+      packages: ${{ steps.scope.outputs.packages }}
+      cross: ${{ steps.scope.outputs.cross }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          scripts/ci_scope.sh "$EVENT" "$BEFORE" "$GITHUB_SHA" > scope.out
+          cat scope.out
+          cat scope.out >> "$GITHUB_OUTPUT"
+
   analyse:
     name: Code Analysers
     runs-on: ubuntu-latest
@@ -141,6 +179,9 @@ jobs:
 
   test_macos:
     name: Test MacOS
+    needs:
+      - scope
+    if: needs.scope.outputs.macos == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: true
@@ -213,6 +254,9 @@ jobs:
 
   test_windows:
     name: Test Windows
+    needs:
+      - scope
+    if: needs.scope.outputs.windows == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: true
@@ -282,7 +326,9 @@ jobs:
   package_dpkg:
     name: Package for Debian/Ubuntu
     needs:
+      - scope
       - test_linux
+    if: needs.scope.outputs.packages == 'true'
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: true
@@ -345,7 +391,9 @@ jobs:
   package_rpm:
     name: Package for Redhat/RPM
     needs:
+      - scope
       - test_linux
+    if: needs.scope.outputs.packages == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -376,7 +424,11 @@ jobs:
 
   package_openwrt:
     name: Package for OpenWrt
-    if: github.event_name != 'pull_request'
+    needs:
+      - scope
+    if: >-
+      github.event_name != 'pull_request'
+      && needs.scope.outputs.packages == 'true'
     uses: ./.github/workflows/openwrt.yml
 
   binaries_windows:
@@ -472,6 +524,7 @@ jobs:
   binaries_linux_crosscompile:
     name: Binaries for linux
     needs:
+      - scope
       - test_linux
     # 24.04: ubuntu-latest is 26.04 now, whose archive has no cross
     # compilers for mips and mipsel any more (as netns.yml and quick.yml)
@@ -479,23 +532,9 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - arch: arm-linux-gnueabi
-          - arch: aarch64-linux-gnu
-
-          # Unfortunately, the ubnuts mingw package names dont follow the
-          # same naming convention as every other cross-compiler.
-          - arch: i686-w64-mingw32
-            package_suffix: mingw-w64-i686
-          - arch: x86_64-w64-mingw32
-            package_suffix: mingw-w64-x86-64
-
-          # I assume these architectures produce working code, but this has
-          # not been directly confirmed.
-          # They are compiled dynamically against normal libc, so will not
-          # work on openwrt.
-          - arch: mips-linux-gnu
-          - arch: mipsel-linux-gnu
+        # all of them, or on most pushes only those for Windows: the
+        # list is in scripts/ci_scope.sh
+        include: ${{ fromJSON(needs.scope.outputs.cross) }}
 
     steps:
       - uses: actions/checkout@v7

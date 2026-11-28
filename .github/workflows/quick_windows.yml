@@ -1,11 +1,28 @@
 ---
 name: Quick Tests (Windows)
 
+# On a push only where it changes what is Windows' own, or what every
+# system builds with: Windows minutes count twice, and tests.yml compiles
+# for Windows on every push (its cross builds).  Every night that brought
+# commits (nightly.yml), on a pull request, and by hand.
 # yamllint disable-line rule:truthy
 on:
   push:
+    paths:
+      - 'src/win32/**'
+      - 'apps/n3n-service.c'
+      - 'apps/n3n-be-tray.*'
+      - 'tests/windows/**'
+      - 'packages/windows/**'
+      - 'Makefile'
+      - '*/Makefile'
+      - 'configure.ac'
+      - 'autogen.sh'
+      - 'config.mak.in'
+      - '.github/workflows/quick_windows.yml'
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

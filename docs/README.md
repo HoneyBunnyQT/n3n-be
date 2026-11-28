@@ -68,8 +68,9 @@ checks that against upstream n3n every week.  On top of it:
   multicast for protocols without IP (PROFINET, NetBEUI)
 
 Every change is tested hard: each push runs dozens of NAT scenarios in
-network namespaces, the same under the sanitizers, fuzzers, and interop
-tests with releases of n3n and n2n (see [Testing](develop/testing.md)).
+network namespaces and interop tests with releases of n3n and n2n; every
+night the same under the sanitizers, the fuzzers, and the builds and
+tests on Windows, macOS and the BSDs (see [Testing](develop/testing.md)).
 
 ## Documentation
 

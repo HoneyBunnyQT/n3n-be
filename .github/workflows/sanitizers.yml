@@ -1,17 +1,20 @@
 ---
 name: Sanitizers
 
-# On every push: the tests with AddressSanitizer and UndefinedBehavior-
-# Sanitizer built in, and every finding fatal - the unit and builtin
-# tests, the integration tests and the netns scenarios (real NATs, real
-# traffic, failovers, outages, reloads).  The "Code Analysers" job of
-# tests.yml runs on pull requests, with UBSan only reporting.
+# The tests with AddressSanitizer and UndefinedBehaviorSanitizer built
+# in, and every finding fatal - the unit and builtin tests, the
+# integration tests and the netns scenarios (real NATs, real traffic,
+# failovers, outages, reloads); and the threads with ThreadSanitizer.
+# Half an hour of a runner: every night that brought commits
+# (nightly.yml), on a pull request, and by hand - not on every push,
+# where the "Code Analysers" job of tests.yml runs the tests of "make
+# test" with each sanitizer, the netns scenarios of it included.
 
 # yamllint disable-line rule:truthy
 on:
-  push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
