@@ -14,3 +14,4 @@ community key                6d2f24c86e7f881752fc910079748fc1648636fcf71d5904876
 the same, other community    e802a28a860e9f1cce1f460a14d1b6c84455a11ec59268424cb817c91f84611a
 user key                     e3ffa84f28057ed05c2c0721c171079027e2647a819528e73fc869d3f3e80b2f
 the same, other user         257789cf8169de6023f01d608cc9e41afb370f3ff1347f5a4eb2f36c802f45f2
+every variant as plain C     ok

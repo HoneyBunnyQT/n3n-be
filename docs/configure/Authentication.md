@@ -177,7 +177,7 @@ password_derivation = pbkdf2
 
 the edge makes them slowly instead - 600000 rounds of PBKDF2-HMAC-SHA256,
 salted with the user's name - and its start takes that much longer: a
-quarter of a second on a PC, some seconds on a small router.  The public
+tenth to a quarter of a second on a PC, some seconds on a small router.  The public
 key for the supernode is made the same way, and is another one:
 
 ```

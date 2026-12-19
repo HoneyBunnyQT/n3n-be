@@ -152,6 +152,17 @@ Only at the start, never for a packet.  Both are settings of the edges
 password, with or without them.  Not for the header encryption's key,
 which is the community's name, and not for the federation's.
 
+SHA-256 has variants as the ciphers do, the fastest the CPU has taken at
+runtime: plain C, the SHA extensions of x86 (SHA-NI, `sha256_shani.c`),
+the SHA-2 instructions of ARMv8 (`sha256_armce.c`).  `n3n-be-edge help
+transform` names the one taken, `n3n-be-edge test benchmark sha256`
+measures each: on a PC of 2023, 280 MB/s in plain C and 1330 MB/s with
+SHA-NI, which makes a key in 285 or 100 ms.  The rounds stay what they
+are whichever is taken - they are what all who share a secret agree on,
+and what a guesser pays, who has the fastest hardware there is anyway:
+the instructions only shorten the edge's own wait.  They are there for
+whatever else may want SHA-256 later, too.
+
 ## Header
 
 ### Overview

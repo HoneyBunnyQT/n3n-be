@@ -6,7 +6,9 @@
  * against the vectors of their standards - FIPS 180-4's examples, RFC
  * 4231, RFC 7914 section 11 - and the hash taken in pieces; then the keys
  * n3n-be derives slowly (src/auth.c): of a community's key, of a user's
- * password.
+ * password.  All of it with the fastest variant this CPU has (plain C,
+ * SHA-NI, ARMv8); then every variant it has against plain C, on messages
+ * of every length up to four blocks and a PBKDF2.
  */
 
 #include <stdio.h>      // for printf
@@ -96,5 +98,28 @@ int main (void) {
     n3n_kdf_user_key(prv, "evilrabbit", "cutie");
     hex("the same, other user", prv, sizeof(prv));
 
-    return 0;
+    // every variant this CPU has gives what plain C gives (the first of
+    // the list): not by name, which differs from CPU to CPU
+    const struct n3n_sha256_impl *impls[8];
+    int n = n3n_sha256_impls(impls, 8);
+    uint8_t msg[4 * N3N_SHA256_BLOCK + 1];
+    uint8_t want[4 * N3N_SHA256_BLOCK + 2][N3N_SHA256_SIZE], want_kdf[40], got[40];
+    int bad = 0;
+
+    for(size_t i = 0; i < sizeof(msg); i++) {
+        msg[i] = (uint8_t)(i * 131 + 7);
+    }
+    for(int v = 0; v < n && v < 8; v++) {
+        n3n_sha256_impl_use(impls[v]);
+        for(size_t len = 0; len <= sizeof(msg); len++) {
+            n3n_sha256(v ? got : want[len], msg, len);
+            bad += v && memcmp(got, want[len], N3N_SHA256_SIZE);
+        }
+        n3n_pbkdf2_sha256(v ? got : want_kdf, 40, "password", 8, msg, 70, 1000);
+        bad += v && memcmp(got, want_kdf, 40);
+    }
+    n3n_sha256_impl_use(NULL);
+    printf("%-28s %s\n", "every variant as plain C", (n >= 1 && !bad) ? "ok" : "FAIL");
+
+    return bad != 0;
 }

@@ -5,6 +5,12 @@
  * SHA-256 (FIPS 180-4), HMAC with it (RFC 2104) and PBKDF2 with that
  * (RFC 8018): for deriving a key from a password slowly, see auth.h.
  * Not on the path of any packet.
+ *
+ * Every variant the build can have is built - plain C; the SHA extensions
+ * on x86 (SHA-NI); those of ARMv8 on little endian ARM (on 32 bit ARM only
+ * where the build's baseline has them) - each with the extension it needs
+ * for its own function only, and the fastest one the CPU at hand has is
+ * taken (sha256.c), as the ciphers do it.  They all give the same bytes.
  */
 
 #ifndef N3N_SHA256_H
@@ -15,6 +21,38 @@
 
 #define N3N_SHA256_SIZE     32
 #define N3N_SHA256_BLOCK    64
+
+#if defined (__x86_64__) || defined (__i386__)
+#define SHA256_X86          1
+#endif
+
+#if defined (__aarch64__) && !defined (__ARM_BIG_ENDIAN)
+#define SHA256_ARMCE        1
+#elif defined (__arm__) && (defined (__ARM_FEATURE_SHA2) || defined (__ARM_FEATURE_CRYPTO)) \
+    && !defined (__ARM_BIG_ENDIAN)
+#define SHA256_ARMCE        1
+#endif
+
+// A variant: its name ("plain C", "SHA-NI", "ARMv8"), and blocks of 64
+// bytes taken into the state h, one after the other
+struct n3n_sha256_impl {
+    const char *name;
+    void (*compress)(uint32_t h[8], const uint8_t *blocks, size_t count);
+};
+
+// the round constants, for the variants
+extern const uint32_t n3n_sha256_k[64];
+
+// The variants this CPU can run, slowest first: up to max of them into
+// list, returns how many there are
+int n3n_sha256_impls (const struct n3n_sha256_impl **list, int max);
+
+// The one in use: the fastest this CPU has, unless another was asked for
+const struct n3n_sha256_impl *n3n_sha256_impl_chosen (void);
+
+// Take this one from now on, NULL for the fastest again: for the tests
+// and the benchmark, before any thread hashes
+void n3n_sha256_impl_use (const struct n3n_sha256_impl *impl);
 
 struct n3n_sha256 {
     uint32_t h[8];

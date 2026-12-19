@@ -63,6 +63,7 @@
 #include "../src/management.h"       // for mgmt_password_warn
 #include "../src/notify.h"           // for n3n_notify_ready
 #include "../src/peer_info.h"        // for peer_info, peer_info_t
+#include "../src/crypto/sha256.h"    // for n3n_sha256_impls
 #include "../src/reload.h"           // for n3n_reload_setup, n3n_reload_request
 #include "../src/resolve.h"          // for resolve_check, resolve_forked
 #include "../src/route_all.h"        // for route_all_init, route_all_down
@@ -289,6 +290,17 @@ static void cmd_help_transform (int argc, char **argv, void *conf) {
             printf("  %-10s %s\n", t->name, t->desc ? t->desc : "");
         }
     }
+    // the hash of the keys made slowly, and which of its variants
+    const struct n3n_sha256_impl *impls[8];
+    int n = n3n_sha256_impls(impls, 8);
+    printf("\nKeys made slowly (community.key_derivation, auth.password_derivation):\n");
+    printf("  %-10s as n2n and n3n make them: one quick hash\n", "pearson");
+    printf("  %-10s PBKDF2-HMAC-SHA256, %u rounds; SHA-256, %s (of", "pbkdf2", N3N_KDF_ROUNDS,
+           n3n_sha256_impl_chosen()->name);
+    for(int i = 0; (i < n) && (i < 8); i++) {
+        printf("%s %s", i ? "," : "", impls[i]->name);
+    }
+    printf(")\n");
     exit(0);
 }
 

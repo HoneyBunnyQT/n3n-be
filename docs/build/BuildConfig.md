@@ -196,6 +196,7 @@ ChaCha20:          SSE2, SSSE3, AVX2, AVX512, NEON - chosen at runtime
 SPECK:             SSE2, SSSE3, AVX2, AVX512, (NEON) - chosen at runtime
 Twofish:           AVX512 (VBMI, GFNI; decryption) - chosen at runtime
 FEC (GF(2^8)):     SSSE3, GFNI, AVX2, AVX512, NEON - chosen at runtime
+SHA-256:           SHA-NI, ARMv8 Cryptography Extension - chosen at runtime
 Random Numbers:    RDSEED, RDRND (not faster but more random seed)
 ```
 
@@ -217,7 +218,9 @@ one of them instead (see [Options](../configure/Options.md)).  The same
 holds for the arithmetic of the forward error correction (see
 [FEC](../advanced/FEC.md#the-arithmetic)), measured by `n3n-be-edge test
 benchmark fec_repair`; its variants all give the same, so there is
-nothing to choose.  On Windows,
+nothing to choose - and for SHA-256, which makes the keys of
+`community.key_derivation = pbkdf2` (`n3n-be-edge test benchmark
+sha256`).  On Windows,
 AVX2 and AVX-512 are left out: GCC does not align its stack there for
 their vectors (GCC bug 54412).
 

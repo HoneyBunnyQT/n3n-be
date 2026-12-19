@@ -1333,10 +1333,18 @@ is written down before any v4 code: [the peer protocol](PeerProtocol.md)
       other way gets no frame through, and no registration.  Not SHA in
       place of Pearson everywhere, as first thought: nearly all of its
       uses both ends compute, so nothing compatible - and as quick as
-      Pearson, it would not make a guess dearer.  Left: SHA-NI and ARM's
-      SHA instructions for the rounds (less waiting at the start for the
-      same rounds), the Android app's and NetworkManager's settings, the
-      federation's name
+      Pearson, it would not make a guess dearer.  SHA-256 with the
+      CPU's instructions where it has them, chosen at runtime as the
+      ciphers' variants (SHA-NI, ARMv8; `sha256_shani.c`,
+      `sha256_armce.c`), and PBKDF2's rounds straight on the compression:
+      1330 MB/s against 280 in plain C, a key in 100 ms against 285
+      (`test benchmark sha256`, `help transform`); the rounds stay
+      600000 - they are the agreement, and a guesser's cost, not the
+      edge's wait.  Checked: every variant against plain C in
+      tests-sha256, the ARMv8 one under qemu, plain C on big endian
+      (s390x).  The Android app needs nothing: it hands its
+      configuration's text to the edge.  Left: a field in
+      NetworkManager's settings, the federation's name
 - [x] CI on a diet (2026-11-28): every push ran twelve workflows, some
       245 runner minutes as GitHub counts them (macOS ten times, Windows
       twice) - sixteen pushes on 2026-11-16 alone, and the month's

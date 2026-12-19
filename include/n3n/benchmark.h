@@ -25,6 +25,7 @@ enum n3n_test_data {
     test_data_pdu_eth,
     test_data_tun2pdu,
     test_data_fec_repair,
+    test_data_sha256,
 };
 
 #define BENCH_SKIP_CHECK    0x1  // Default to skip check

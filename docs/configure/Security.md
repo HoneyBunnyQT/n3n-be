@@ -97,9 +97,10 @@ password_derivation = pbkdf2
 
 Then the cipher's key, and a user's, are made slowly - 600000 rounds of
 PBKDF2-HMAC-SHA256, salted with the community's name, the user's - and
-each guess costs what the edge's start now takes longer: a quarter of a
-second on a PC, more on a small router (some seconds, by its CPU; once,
-at the start).  A good password behind it, a guesser gets nowhere; a bad
+each guess costs what the edge's start now takes longer: a tenth to a
+quarter of a second on a PC or a phone (the less where the CPU has
+instructions for SHA-256, which the edge then uses), more on a small
+router (some seconds, by its CPU; once, at the start).  A good password behind it, a guesser gets nowhere; a bad
 one is found a million times slower than before, which is still found.
 
 - `community.key_derivation` has to be the same on all edges of the
@@ -114,7 +115,9 @@ one is found a million times slower than before, which is still found.
   passwords](Authentication.md#a-password-made-hard-to-guess).
 
 The name of a federation has no such setting: it is made once, for the
-supernodes - at random.
+supernodes - at random.  Both settings are options of the configuration
+as any other: the Android app and the Windows service take them from
+there, without a switch of their own.
 
 **No forward secrecy.**  The key of a community stays the same until it
 is changed everywhere.  Who gets hold of it can read what was recorded
