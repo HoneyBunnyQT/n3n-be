@@ -18,6 +18,10 @@ each.
 | [the supernode's communities](#the-supernodes-communities) | which communities the supernode serves at all | `[community NAME]` sections at the supernode |
 | [the management interface](#the-management-interface) | control of the running daemon | `management.password` |
 
+What all of it rests on - which algorithm, which secret - and what would
+follow if one of them fell, is in
+[What it rests on](#what-it-rests-on) below.
+
 To report a vulnerability in n3n-be, see the [Security Policy](../SECURITY.md).
 
 ## Payload encryption
@@ -54,6 +58,53 @@ With [user/password authentication](Authentication.md), each edge has a
 password of its own, and the supernode lets in only the users it knows.
 A user can be locked out by deleting their line, without changing
 anything at the other edges.
+
+## What it rests on
+
+| what | rests on | so |
+|------|----------|----|
+| the traffic (payload) | the community's key alone, and a symmetric cipher (AES, ChaCha20, Speck, Twofish) | as strong as the key is hard to guess |
+| the headers | the community's name, with users and passwords a key the supernode hands out | the name is a password too, where header encryption is on |
+| who may register (users and passwords) | each user's password, and an elliptic curve (Curve25519) | as strong as the passwords, and as the curve |
+
+**The key and the passwords are what counts.**  Each is turned into a key
+by one quick hash, without salt or many rounds.  So whoever recorded a
+single packet can try keys against it at leisure, millions a second, and
+whoever holds a supernode's list of users can do the same with their
+public keys - and whoever holds an edge's configuration with the
+federation's public key, with the federation's name.  A password someone
+could guess is found; one made at random is not:
+
+```
+$ head -c 33 /dev/urandom | base64
+```
+
+makes one of 44 characters for `community.key`, for a user, or as the
+name of a federation.  With AES the key's length also picks the cipher's:
+128 bits below 23 characters, 192 from 23, 256 from 33; ChaCha20, Speck
+and Twofish always take 256.
+
+**No forward secrecy.**  The key of a community stays the same until it
+is changed everywhere.  Who gets hold of it can read what was recorded
+before, and v3 has nothing to change it by itself.  (The next protocol
+makes fresh keys for every session, see [the peer
+protocol](../develop/PeerProtocol.md).)
+
+**If elliptic curves were broken** - by a quantum computer, or by a
+shortcut in the mathematics, as was reported in December 2026 without
+details so far: the traffic is not touched.  No curve is in its way: its
+key is the one shared beforehand, so a recording of today cannot be read
+later for a broken curve.  What the curve protects is who may register
+with users and passwords: someone with a user's public key - from the
+supernode's list - could work out the private one and register as that
+user.  They would be in the community as with header encryption alone,
+and still not read its traffic without the key.  A community without
+users and passwords uses no curve at all.
+
+**Quantum computers and the ciphers.**  The known attack on symmetric
+ciphers (Grover's) halves the bits a key is worth, at a cost in machines
+nobody can name yet: 256 bits stay far out of reach, which is one more
+reason for a key of 33 characters or more with AES, or for ChaCha20.
 
 ## The supernode's communities
 

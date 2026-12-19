@@ -1744,6 +1744,21 @@ release has it - as FEC was; there is no branch for it (see Decisions
   wintun.net (the tray, `n3n-be edge wintun get`, or by hand), the zip
   checked against a pinned SHA256.  An edge without a TAP adapter takes
   Wintun by itself then; TAP stays first where it is installed.
+- 2026-12-19: Elliptic curves that may fall (reports of weaknesses
+  found by AI models, no details yet; quantum computers anyway): v3
+  stays as it is - its traffic rests on the community's key alone, no
+  curve; only user/password has Curve25519, whose keys are in every
+  supernode's list and on the wire, so another curve there would be
+  another scheme, and what counts more today is that keys and passwords
+  go through one quick hash (Pearson) and can be guessed offline:
+  Security.md and Authentication.md now say what rests on what.  v4
+  gets the answer in its design, while it is only a design
+  (PeerProtocol.md, "If an algorithm falls"): types that say their
+  algorithm, more than one signature on an object, a second suite
+  beside the first rather than a negotiation, and as that suite a
+  hybrid - ML-KEM-768 agreed inside the session and mixed into the PSK,
+  ML-DSA beside Ed25519 - built once the first suite runs.  No issue
+  opened for it: decided here.
 - 2026-10-26: The Windows installer is NSIS: it builds on Linux too (so
   under Wine before CI), its script is plain, and it is what 7-Zip and
   Notepad++ use; per machine, into Program Files.

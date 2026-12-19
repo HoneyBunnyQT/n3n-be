@@ -39,6 +39,10 @@ path manager, the directory and any peer relaying (see the Roadmap).
   that counts.
 - **Proven building blocks.**  The handshake is Noise, as WireGuard's is,
   not an exchange of our own making; one cipher suite, no negotiation.
+- **An algorithm can be replaced.**  Not by negotiating: by a second
+  suite beside the first, which peers that have both prefer, and by
+  objects that say which algorithm each key and signature is of (see
+  [If an algorithm falls](#if-an-algorithm-falls)).
 - **The same size on any path.**  A record is as long direct as relayed,
   so that a path that changes under a flow does not change what fits.
 - **Unknown fields are skipped, unless marked critical**, so that later
@@ -256,6 +260,13 @@ A type with its top bit set is **critical**: a reader that does not know
 it refuses the object; any other it does not know it skips.  The last TLV
 is the signature (type `0x7f`, 64 bytes): Ed25519 over
 `"n3n-be v4 signed object"` and every byte before it.
+
+The type of a key or signature TLV says its algorithm: `0x01` is an
+Ed25519 key and `0x7f` an Ed25519 signature, not "the key" and "the
+signature".  Another algorithm gets types of its own, and an object may
+end with more than one signature, each over every byte before the first
+of them; which of them a reader asks for is its rule, not the object's
+(see [If an algorithm falls](#if-an-algorithm-falls)).
 
 A **peer record**, signed by the peer's own Ed25519 key:
 
@@ -508,6 +519,93 @@ each costs: bytes on the wire, code, and that a disguise which is not the
 real thing can be found out by whoever looks closely.  Not the aim:
 hiding that traffic flows at all.
 
+## If an algorithm falls
+
+In December 2026 it was reported that AI models had found weaknesses in
+elliptic-curve cryptography - no details were public when this was
+written, and nothing that could be used; a quantum computer of size
+would break the curves outright.  Either way, the design is to say now
+what each part rests on, and how a part is replaced - while that costs a
+page, not a protocol.
+
+### What rests on what
+
+| what | rests on | if the curves (X25519, Ed25519) fall |
+|---|---|---|
+| a session's traffic, for someone outside the community | X25519 **and** the PSK made of the community's key | still safe: without the PSK no session key, also for what was recorded |
+| a session's traffic, for a member (who has the PSK) | X25519 alone | a member can read the sessions of the others, also recorded ones - as any member can in v3, where all share one key |
+| forward secrecy (the community's key leaks later) | X25519's ephemeral keys | gone: recorded sessions become readable with the key, as in v3 |
+| who a peer is | its X25519 static key, and its Ed25519 signature on its record | a member can pass for another member; someone outside still finishes no handshake |
+| who is a member, where there is an authority | the authority's Ed25519 signatures | certificates, revocation lists and signed configurations can be forged: the authority is worth nothing |
+| what a relay learns to whom (the registration) | X25519 alone, no PSK | who registered where, with which addresses, becomes readable from a recording; not the traffic, which goes from peer to peer |
+
+So the hedge for the traffic is there from the start - the PSK - and it
+is the identities that hang on the curves alone: a community with an
+authority more than one without.
+
+The symmetric parts - ChaCha20-Poly1305, BLAKE2s - have keys and hashes
+of 256 bits, which neither of the two threatens.
+
+### A second suite, not a negotiation
+
+"One cipher suite, no negotiation" stays: a negotiation is what an
+attacker turns down.  An algorithm is replaced by a second suite beside
+the first:
+
+- its handshake messages have types of their own (`0x48` on), so a peer
+  that does not have it drops them as it drops any type it does not
+  know;
+- a peer's record says in its capabilities (`0x12`) that it has it, and
+  carries its keys for it in TLVs of their own;
+- a peer that has both and knows the other has both begins with the
+  newer one; `community.v4_suite` (later) can ask for it alone, as
+  `community.v4 = require` asks for v4 alone - the way out of the older
+  one once every peer has the newer.
+
+### Hybrid: the plan
+
+The successors that do not rest on curves are those NIST made standards
+of in 2024: ML-KEM (FIPS 203) for agreeing on keys, ML-DSA (FIPS 204)
+and SLH-DSA (FIPS 205) for signatures.  They are young next to the
+curves, so each is used **with** its curve, not instead: both would have
+to fall.  Their sizes are what shapes the plan:
+
+| | public key | ciphertext or signature |
+|---|---|---|
+| X25519 / Ed25519 | 32 | 32 / 64 |
+| ML-KEM-768 | 1184 | 1088 |
+| ML-DSA-65 | 1952 | 3309 |
+
+A handshake message is to stay below 1200 bytes and a record below 900
+(above); neither an ML-KEM key nor any of these signatures fits.  So:
+
+1. **Keys agreed inside the session.**  The first handshake of two peers
+   is the one above.  On the session it makes, they then agree on one
+   more secret with ML-KEM-768 - the key one way, the ciphertext back,
+   in control messages, in pieces where one does not fit - and mix it
+   into the PSK of every handshake that follows, the rekeying every two
+   minutes: `HASH(psk || secret)`.  This is the idea of Rosenpass for
+   WireGuard - a post-quantum secret goes in as the PSK - and leaves
+   Noise as it is: only what the PSK is changes.  From the second
+   handshake on, a session rests on X25519, the community's key **and**
+   ML-KEM; the first two minutes on the first two.
+2. **Identities the same way.**  A peer's ML-DSA key does not go into
+   its record: the record carries its hash (32 bytes, a TLV of its own),
+   signed with the rest by Ed25519; the key itself, and a signature with
+   it over the record and the handshake's hash, go over the session,
+   in pieces.  A peer that asks for both believes a record once both
+   signatures hold.  The authority's objects - certificates, revocation
+   lists, configurations - are not bound to a packet's size and simply
+   end with two signatures.
+3. **Not before it is needed, and not later than that**: steps 1 and 2
+   are a suite of their own in the sense above, built once the first one
+   runs.  What is decided now is what keeps it cheap then - the types
+   that say their algorithm, more than one signature on an object,
+   capabilities, the PSK as the place where more secrets go in.
+
+Until then: a community's key made at random (the PSK is as good as it
+is), and an authority's key kept offline.
+
 ## The code it needs
 
 There already: X25519 (`src/crypto/curve25519.c`), ChaCha20 with its
@@ -559,7 +657,11 @@ Each step on `main`, off by default, wire compatible with v3, tested:
   to its peers from anyone - worth it?
 - A second cipher suite with AES-GCM, where AES-NI makes it faster than
   ChaCha20 - only with numbers that show it is worth the negotiation.
-- Post-quantum: the PSK is the hedge for now; a hybrid with ML-KEM (as
-  Rosenpass does for WireGuard) once there is a settled Noise variant.
+- Post-quantum, and curves that fall some other way: the PSK is the
+  hedge for the traffic; the plan for the rest is in
+  [If an algorithm falls](#if-an-algorithm-falls).  Open there: whether
+  the first two minutes of a session are worth a handshake in several
+  packets, and which signature beside Ed25519 (ML-DSA-65 as planned, or
+  the smaller FN-DSA once it is a standard).
 - user/password in a community with an authority: certificates instead,
   or both?

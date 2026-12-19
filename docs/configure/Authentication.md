@@ -179,3 +179,27 @@ Header encryption, with this scheme, uses two keys:
 An edge that the supernode does not let in never gets the dynamic key,
 and cannot take part in anything beyond its attempt to register.  See
 [Cryptography](../internals/Crypto.md#header) for the details.
+
+### What it rests on
+
+The scheme decides who may register; the traffic itself is protected by
+the community's key, as without it.  It is as strong as two things:
+
+- **The passwords.**  A user's private key is their password and name
+  put through a quick hash, and the public key is made from it.  Whoever
+  has the supernode's list of users can try passwords against the public
+  keys at leisure; the same goes for the federation's name and its
+  public key, which every edge's configuration has.  So: passwords and a
+  federation name made at random, and long - see
+  [Security](Security.md#what-it-rests-on) - and the supernode's
+  configuration readable only for the supernode.
+- **The curve**, Curve25519.  If it were broken, a public key would give
+  its private one away, without any guessing: someone with the list
+  could register as any user on it.  They would be where they are with
+  header encryption alone - in the community, without its key not
+  reading a thing.  Nothing recorded before becomes readable by it.
+
+The scheme stays as it is in this protocol: its keys are in every
+supernode's list and its messages on the wire, and another curve or a
+slower hash would be another scheme.  What comes after it is in [the
+peer protocol](../develop/PeerProtocol.md#if-an-algorithm-falls).
