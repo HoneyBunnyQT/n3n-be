@@ -118,6 +118,7 @@ here, or the CI runners: `interop.yml`).  n2n (below) needs no IPv6.
 | interop-relayed | hard-range / hard-range, a and sn1 3.4.6 | relayed |
 | interop-header-enc | encrypted headers, a 3.4.6, b easy-changed | direct |
 | interop-userpw | user/password, a and the supernodes 3.4.6 | direct |
+| interop-userpw-pbkdf2 | user/password with the users' keys and the cipher's made slowly (`pbkdf2`), the supernodes 3.4.6, which know nothing of it | direct |
 | interop-beside | a 3.4.6 (easy-kept) / b an edge of its own on sn2's host (`Site(beside=)`), at both supernodes by their addresses | direct |
 | interop-beside-fed | as interop-beside, a knows only sn1 | direct, through the federation |
 | interop-beside-header | as interop-beside-fed, encrypted headers | direct |
@@ -341,6 +342,8 @@ ports from all of it.
 | easy-hard-threads | as easy-hard, edges and supernodes with daemon.threads=3 | direct |
 | header-enc | easy-kept / hard-range, encrypted headers | direct |
 | userpw | as header-enc, with user/password authentication (ChaCha20); the supernodes start 1.1 s apart, with different key times | direct |
+| userpw-pbkdf2 | as userpw, the users' keys made slowly of their passwords (`auth.password_derivation = pbkdf2`, the supernodes' list by `tools keygen USER PASSWORD pbkdf2`) and the cipher's key of the community's (`community.key_derivation = pbkdf2`) | direct |
+| key-pbkdf2 | easy-kept / easy-changed, `community.key_derivation = pbkdf2`, no users | direct |
 | userpw-relayed | hard-range / hard-range, user/password, each edge at its own supernode | relayed, across the federation |
 | userpw-conf | as userpw-relayed, the community and users in `[community NAME]` sections | relayed, across the federation |
 | userpw-cli | easy-kept / easy-changed, user/password; the community's sections on the command line (`-O "community nettest.cli.user=..."`, `-O community.nettest.cli.key=...`), only the edges' supernodes in the file; then a reload of a, which drops one of them | direct; the reload applies the supernode and the filter rule, nothing set by `-O` changes |

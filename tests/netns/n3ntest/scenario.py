@@ -251,7 +251,8 @@ class Scenario:
                  fec_loss=0, load=0, exit=None, flood=0,
                  metrics_remote=False, loss_counts=False, other_dev=None,
                  pong_lost=False, sn_lossy=False, fec_oneway=0,
-                 peer_refresh=False, sn_names=False, lossy_within=None):
+                 peer_refresh=False, sn_names=False, lossy_within=None,
+                 kdf=False):
         self.name = name
         self.desc = desc
         self.sites = {"a": a, "b": b}
@@ -316,6 +317,12 @@ class Scenario:
         # with lossy: through the supernode within so many seconds of the
         # loss starting, None for no limit - see lossy_phase()
         self.lossy_within = lossy_within
+        # the edges make the cipher's key of the community's slowly
+        # (community.key_derivation = pbkdf2), and with users and passwords
+        # their own of the password (auth.password_derivation), the users'
+        # public keys made the same way - which the supernodes need not
+        # know of
+        self.kdf = kdf
         # After the warm-up, a TCP stream from a to b through the tunnel, as
         # fast as it goes, for this many seconds: the edges are to keep the
         # path they are on - not take a busy direct path for a lossy one
@@ -1016,7 +1023,8 @@ class Run:
         """The (name, public key) of the user of each edge"""
         if self.sc.auth != "userpw":
             return []
-        return [(sname, self._keygen(sname, PASSWORD))
+        slow = ["pbkdf2"] if self.sc.kdf else []
+        return [(sname, self._keygen(sname, PASSWORD, *slow))
                 for sname in sorted(self.sc.sites)]
 
     def _community_file(self):
@@ -1160,6 +1168,10 @@ class Run:
                 "password": PASSWORD,
                 "pubkey": self._keygen(FEDERATION),
             }
+        if self.sc.kdf:
+            conf["community"]["key_derivation"] = "pbkdf2"
+            if "auth" in conf:
+                conf["auth"]["password_derivation"] = "pbkdf2"
         for overrides in (self.sc.conf, site.conf):
             for section, options in overrides.items():
                 conf.setdefault(section, {}).update(options)

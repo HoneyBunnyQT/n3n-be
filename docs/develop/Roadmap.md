@@ -1312,6 +1312,31 @@ is written down before any v4 code: [the peer protocol](PeerProtocol.md)
 - [x] TSan in CI (`sanitizers.yml`, job `tsan`): unit and builtin tests,
       the quick netns scenarios and the `*-threads` ones (packet threads,
       and the resolver thread of every daemon).  Nothing found so far
+- [x] Keys made slowly, as a setting (2026-12-19): the cipher's key was
+      one quick hash (Pearson) of `community.key`, a user's of the
+      password - a guess against a recorded packet, or a public key from
+      a supernode's list, costs a microsecond.  `community.key_derivation
+      = pbkdf2` and `auth.password_derivation = pbkdf2` make them with
+      PBKDF2-HMAC-SHA256 instead, 600000 rounds, salted with the
+      community's or the user's name (`src/crypto/sha256.c`, plain C;
+      `n3n_kdf_*()`, auth.c): 270 ms at an edge's start on a PC, not
+      measured on a router.  v3 on the wire as it was: both are for the
+      edges alone - all of a community for its key, as with its cipher;
+      an edge and the `tools keygen USER PASSWORD pbkdf2` of its line at
+      the supernode for a password - and the supernode, of any version,
+      has no part in either.  `auth.password` is kept as it is until the
+      keys are made of it (the option type `n3n_conf_password`, never
+      dumped), no longer hashed as it is read.  tests-sha256 (the
+      standards' vectors, and n3n-be's two derivations, all as Python's
+      hashlib has them); netns `key-pbkdf2`, `userpw-pbkdf2`,
+      `interop-userpw-pbkdf2`; by hand: a key or password derived the
+      other way gets no frame through, and no registration.  Not SHA in
+      place of Pearson everywhere, as first thought: nearly all of its
+      uses both ends compute, so nothing compatible - and as quick as
+      Pearson, it would not make a guess dearer.  Left: SHA-NI and ARM's
+      SHA instructions for the rounds (less waiting at the start for the
+      same rounds), the Android app's and NetworkManager's settings, the
+      federation's name
 - [x] CI on a diet (2026-11-28): every push ran twelve workflows, some
       245 runner minutes as GitHub counts them (macOS ten times, Windows
       twice) - sixteen pushes on 2026-11-16 alone, and the month's

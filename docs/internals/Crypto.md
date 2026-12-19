@@ -128,6 +128,30 @@ _Pearson hashing is tweakable by using your own block-sized permutation._ Here, 
 
 _Pearson hashing allows verification of block-sized parts of the hash only – just in case performance requirements would urge to do so._
 
+### Keys made slowly (PBKDF2)
+
+The hash above is quick, which is what a key or a password that people
+chose does not want: whoever can test a guess - against a recorded
+packet, against a user's public key - tests millions a second.  With
+`community.key_derivation = pbkdf2` and `auth.password_derivation =
+pbkdf2` the edge makes its keys with PBKDF2-HMAC-SHA256 (RFC 8018) and
+600000 rounds instead (`src/crypto/sha256.c`, `n3n_kdf_*()` in
+`src/auth.c`; plain C, checked against the vectors of FIPS 180-4, RFC
+4231 and RFC 7914 in `tests-sha256`):
+
+- the cipher's key: `PBKDF2(community.key, "n3n-be community key" || 0x00
+  || community name)`, 32 bytes, as 64 hex digits in the place of
+  `community.key` - which the ciphers then hash as they always did, so
+  all of them get 256 bits of it, AES too;
+- a user's private key: `PBKDF2(password, "n3n-be user password" || 0x00
+  || user name)`, 32 bytes, in the place of the two hashes of the
+  password and the one of the name.
+
+Only at the start, never for a packet.  Both are settings of the edges
+(and of `tools keygen`) alone: the supernode sees neither a key nor a
+password, with or without them.  Not for the header encryption's key,
+which is the community's name, and not for the federation's.
+
 ## Header
 
 ### Overview

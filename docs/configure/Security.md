@@ -84,6 +84,38 @@ name of a federation.  With AES the key's length also picks the cipher's:
 128 bits below 23 characters, 192 from 23, 256 from 33; ChaCha20, Speck
 and Twofish always take 256.
 
+**Where a key or password has to be one that people remember**, it can
+at least be made expensive to guess:
+
+```ini
+[community]
+key_derivation = pbkdf2
+
+[auth]
+password_derivation = pbkdf2
+```
+
+Then the cipher's key, and a user's, are made slowly - 600000 rounds of
+PBKDF2-HMAC-SHA256, salted with the community's name, the user's - and
+each guess costs what the edge's start now takes longer: a quarter of a
+second on a PC, more on a small router (some seconds, by its CPU; once,
+at the start).  A good password behind it, a guesser gets nowhere; a bad
+one is found a million times slower than before, which is still found.
+
+- `community.key_derivation` has to be the same on all edges of the
+  community, as its key and cipher: one without it sees nothing of the
+  others' traffic, nor they of its.  The supernode has no part in it.
+  The edges of n3n and n2n do not have it.  The cipher's key is 256 bits
+  then, with AES too.
+- `auth.password_derivation` goes with the user's public key in the
+  supernode's list, made the same way: `n3n-be-edge tools keygen USER
+  PASSWORD pbkdf2`.  User by user, as each is moved; a supernode of any
+  version takes such keys.  See [users and
+  passwords](Authentication.md#a-password-made-hard-to-guess).
+
+The name of a federation has no such setting: it is made once, for the
+supernodes - at random.
+
 **No forward secrecy.**  The key of a community stays the same until it
 is changed everywhere.  Who gets hold of it can read what was recorded
 before, and v3 has nothing to change it by itself.  (The next protocol

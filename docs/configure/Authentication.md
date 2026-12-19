@@ -163,6 +163,34 @@ several edges at once: the management interface then shows who is who,
 and the addresses the supernode hands out, which depend on the user
 name, are more likely to differ.
 
+### A password made hard to guess
+
+A user's keys are made of the password by one quick hash, so whoever has
+the supernode's list of users can try passwords against a public key by
+the million (see [What it rests on](#what-it-rests-on)).  With
+
+```ini
+[auth]
+password = cutie
+password_derivation = pbkdf2
+```
+
+the edge makes them slowly instead - 600000 rounds of PBKDF2-HMAC-SHA256,
+salted with the user's name - and its start takes that much longer: a
+quarter of a second on a PC, some seconds on a small router.  The public
+key for the supernode is made the same way, and is another one:
+
+```
+$ n3n-be-edge tools keygen honeybunny cutie pbkdf2
+* honeybunny jpoB7hWZZgtjkOFqSKXlO2wq2p5NI8LULmI7h1ikvpm
+```
+
+Nothing changes for the supernode - one of any version, also of n3n,
+takes such a key - nor for the other users, who can be moved one by one:
+the new line in the supernode's list, the option at the edge.  An edge
+whose option does not go with its line is refused, as with a wrong
+password.  The edges of n3n and n2n do not have the option.
+
 ### How it works
 
 Header encryption, with this scheme, uses two keys:
@@ -186,7 +214,8 @@ The scheme decides who may register; the traffic itself is protected by
 the community's key, as without it.  It is as strong as two things:
 
 - **The passwords.**  A user's private key is their password and name
-  put through a quick hash, and the public key is made from it.  Whoever
+  put through a quick hash (unless made slowly, see above), and the
+  public key is made from it.  Whoever
   has the supernode's list of users can try passwords against the public
   keys at leisure; the same goes for the federation's name and its
   public key, which every edge's configuration has.  So: passwords and a
@@ -199,7 +228,9 @@ the community's key, as without it.  It is as strong as two things:
   header encryption alone - in the community, without its key not
   reading a thing.  Nothing recorded before becomes readable by it.
 
-The scheme stays as it is in this protocol: its keys are in every
-supernode's list and its messages on the wire, and another curve or a
-slower hash would be another scheme.  What comes after it is in [the
-peer protocol](../develop/PeerProtocol.md#if-an-algorithm-falls).
+Against the first there is `auth.password_derivation = pbkdf2`,
+[above](#a-password-made-hard-to-guess).  The curve stays as it is in
+this protocol: its keys are in every supernode's list and its messages
+on the wire, and another curve would be another scheme.  What comes after
+it is in [the peer
+protocol](../develop/PeerProtocol.md#if-an-algorithm-falls).

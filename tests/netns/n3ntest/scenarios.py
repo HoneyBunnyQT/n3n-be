@@ -419,6 +419,15 @@ SCENARIOS = [
         "direct", auth="userpw", sn_versions={"sn1": OLD, "sn2": OLD},
         tags=["interop"]),
     Scenario(
+        "interop-userpw-pbkdf2",
+        "user/password authentication with the users' keys and the "
+        "cipher's made slowly (auth.password_derivation, "
+        "community.key_derivation = pbkdf2), the supernodes of the last "
+        "release: they need not know of it",
+        Site(["easy-kept"]), Site(["easy-changed"]),
+        "direct", auth="userpw", kdf=True,
+        sn_versions={"sn1": OLD, "sn2": OLD}, tags=["interop"]),
+    Scenario(
         "interop-beside",
         "a of the last release, b of this tree on sn2's host, an edge of "
         "its own there, with both supernodes at their addresses",
@@ -521,6 +530,20 @@ SCENARIOS = [
         "supernodes start a second apart, with different key times",
         Site(["easy-kept"]), Site(["hard-range"]),
         "direct", auth="userpw", sn_start_gap=1.1, tags=["quick"]),
+    Scenario(
+        "userpw-pbkdf2",
+        "as userpw, the users' keys made slowly of their passwords "
+        "(auth.password_derivation = pbkdf2, the public keys at the "
+        "supernodes by \"tools keygen USER PASSWORD pbkdf2\") and the "
+        "cipher's key of the community's (community.key_derivation)",
+        Site(["easy-kept"]), Site(["hard-range"]),
+        "direct", auth="userpw", kdf=True),
+    Scenario(
+        "key-pbkdf2",
+        "edges behind easy NATs, direct, the cipher's key made slowly of "
+        "the community's key (community.key_derivation = pbkdf2), no users",
+        Site(["easy-kept"]), Site(["easy-changed"]),
+        "direct", kdf=True),
     Scenario(
         "userpw-relayed",
         "user/password authentication, relayed by the federation",

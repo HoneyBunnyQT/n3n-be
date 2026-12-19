@@ -37,6 +37,14 @@ Password for user-password edge authentication.
 
 If the environment contains N3N_PASSWORD then that is used as the default for this setting.
 
+### auth.password_derivation
+
+How the user's key is made of the password.
+
+pearson, the default, as n2n and n3n always did: one quick hash, so whoever has the supernode's list of users can try millions of passwords a second against a public key. pbkdf2 makes the key slowly (PBKDF2-HMAC-SHA256, 600000 rounds, salted with the user's name): each guess costs as much as the edge's start does, a fraction of a second on a PC, some seconds on a small router. The user's public key at the supernode has to be made the same way (tools keygen USER PASSWORD pbkdf2); the supernode itself need not know, one of any version does. See docs/configure/Authentication.md
+
+Default: `pearson`
+
 ### auth.pubkey
 
 Federation public key.
@@ -84,6 +92,14 @@ Default: `false`
 The encryption key (ASCII).
 
 All edges within the same community must use the same key. If no key is specified then the edge uses cleartext mode (no encryption).
+
+### community.key_derivation
+
+How the cipher's key is made of community.key.
+
+pearson, the default, as n2n and n3n always did: one quick hash, so whoever recorded a packet can try millions of keys a second against it. pbkdf2 makes the cipher's key slowly (PBKDF2-HMAC-SHA256, 600000 rounds, salted with the community's name; 256 bits for every cipher): each guess costs as much as the edge's start does, a fraction of a second on a PC, some seconds on a small router. All edges of a community must set this the same, as its key and cipher - also those of n3n and n2n, which have no pbkdf2; the supernode need not know. A key made at random and long needs none of it. See docs/configure/Security.md
+
+Default: `pearson`
 
 ### community.name
 
