@@ -537,6 +537,8 @@ static bool check_conf (const char *dir, const char *name, const char *shown, ch
     } else if(edge_conf_one_community(&conf) != 0) {
         reason = "it has more than one community: an edge joins one";
     } else {
+        // only looked at: no keys made slowly for it
+        conf.compare_only = true;
         edge_conf_prepare(&conf);
         switch(edge_verify_conf(&conf)) {
             case 0:

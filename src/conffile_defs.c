@@ -12,20 +12,51 @@
 #include <stdlib.h>             // for calloc, free
 #include <string.h>             // for strlen, strcpy
 
+#include "auth.h"               // for N3N_KDF_PEARSON, N3N_KDF_PBKDF2
 #include "exit_probe.h"         // for N3N_EXIT_AUTO, ...
 #include "fec.h"                // for N3N_FEC_MODE_NONE, ...
 #include "role_client.h"        // for P2P_MAX_LOSS_AUTO
 #include "n2n_define.h"
 
 
+static struct n3n_conf_str2id_data kdf_data[] = {
+    {
+        .id = N3N_KDF_PEARSON,
+        .name = "pearson",
+    },
+    {
+        .id = N3N_KDF_PBKDF2,
+        .name = "pbkdf2",
+    },
+    {},
+};
+
 static struct n3n_conf_option section_auth[] = {
     {
         .name = "password",
-        .type = n3n_conf_privatekey,
-        .offset = offsetof(n2n_edge_conf_t, shared_secret),
+        .type = n3n_conf_password,
+        .offset = offsetof(n2n_edge_conf_t, auth_password),
         .desc = "Password for user-password edge authentication",
         .help = "If the environment contains N3N_PASSWORD then that is used "
                 "as the default for this setting."
+    },
+    {
+        .name = "password_derivation",
+        .type = n3n_conf_str2id,
+        .str2id_data = kdf_data,
+        .offset = offsetof(n2n_edge_conf_t, password_derivation),
+        .desc = "How the user's key is made of the password",
+        .help = "pearson, the default, as n2n and n3n always did: one quick "
+                "hash, so whoever has the supernode's list of users can try "
+                "millions of passwords a second against a public key.  "
+                "pbkdf2 makes the key slowly (PBKDF2-HMAC-SHA256, 600000 "
+                "rounds, salted with the user's name): each guess costs as "
+                "much as the edge's start does, a fraction of a second on a "
+                "PC, some seconds on a small router.  The user's public key "
+                "at the supernode has to be made the same way (tools keygen "
+                "USER PASSWORD pbkdf2); the supernode itself need not know, "
+                "one of any version does.  See "
+                "docs/configure/Authentication.md",
     },
     {
         .name = "pubkey",
@@ -139,6 +170,24 @@ static struct n3n_conf_option section_community[] = {
         .help = "All edges within the same community must use the same key. "
                 "If no key is specified then the edge uses cleartext mode "
                 "(no encryption).",
+    },
+    {
+        .name = "key_derivation",
+        .type = n3n_conf_str2id,
+        .str2id_data = kdf_data,
+        .offset = offsetof(struct n3n_conf_community, key_derivation),
+        .desc = "How the cipher's key is made of community.key",
+        .help = "pearson, the default, as n2n and n3n always did: one quick "
+                "hash, so whoever recorded a packet can try millions of keys "
+                "a second against it.  pbkdf2 makes the cipher's key slowly "
+                "(PBKDF2-HMAC-SHA256, 600000 rounds, salted with the "
+                "community's name; 256 bits for every cipher): each guess "
+                "costs as much as the edge's start does, a fraction of a "
+                "second on a PC, some seconds on a small router.  All edges "
+                "of a community must set this the same, as its key and "
+                "cipher - also those of n3n and n2n, which have no pbkdf2; "
+                "the supernode need not know.  A key made at random and long "
+                "needs none of it.  See docs/configure/Security.md",
     },
     {
         .name = "name",

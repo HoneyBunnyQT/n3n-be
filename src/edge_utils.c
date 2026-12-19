@@ -282,7 +282,39 @@ void edge_conf_prepare (n2n_edge_conf_t *conf) {
             conf->community.transop_id = N2N_TRANSFORM_ID_AES;
         }
     }
-    // user auth
+    // the cipher's key made slowly, see auth.h: it takes the key's place
+    // for the ciphers (n3n_cipher_key()), which hash it once more
+    conf->cipher_key[0] = 0;
+    if(conf->community.encrypt_key && (conf->community.key_derivation == N3N_KDF_PBKDF2)
+       && !conf->compare_only) {
+        uint64_t t = n3n_monotonic_us();
+
+        n3n_kdf_community_key(conf->cipher_key, conf->community.encrypt_key,
+                              (const char *)conf->community.community_name);
+        traceEvent(TRACE_NORMAL, "community.key_derivation = pbkdf2: the cipher's key made in %u ms",
+                   (unsigned)((n3n_monotonic_us() - t) / 1000));
+    }
+    // user auth: the user's private key of the password, once
+    if(conf->auth_password && !conf->shared_secret) {
+        conf->shared_secret = calloc(1, sizeof(n2n_private_public_key_t));
+        if(conf->shared_secret) {
+            // (the quick way where the key is not used, see compare_only:
+            // the settings that follow from there being one are)
+            if((conf->password_derivation == N3N_KDF_PBKDF2) && !conf->compare_only) {
+                uint64_t t = n3n_monotonic_us();
+
+                n3n_kdf_user_key(*(conf->shared_secret), (const char *)conf->dev_desc, conf->auth_password);
+                traceEvent(TRACE_NORMAL, "auth.password_derivation = pbkdf2: the user's key made in %u ms",
+                           (unsigned)((n3n_monotonic_us() - t) / 1000));
+            } else {
+                generate_private_key(*(conf->shared_secret), conf->auth_password);
+                bind_private_key_to_username(*(conf->shared_secret), (char *)conf->dev_desc);
+            }
+        }
+        // the password itself stays where it is: the edge of a supernode
+        // (supernode.tap) is made of a copy of the supernode's
+        // configuration, which may be copied again
+    }
     if(conf->shared_secret /* containing private key only so far*/) {
         // if user-password auth and no federation public key provided, use default
         if(!conf->federation_public_key) {
@@ -301,7 +333,6 @@ void edge_conf_prepare (n2n_edge_conf_t *conf) {
         // calculate public key and shared secret
         if(conf->federation_public_key) {
             traceEvent(TRACE_NORMAL, "using username and password for edge authentication");
-            bind_private_key_to_username(*(conf->shared_secret), (char *)conf->dev_desc);
             conf->public_key = calloc(1, sizeof(n2n_private_public_key_t));
             if(conf->public_key)
                 generate_public_key(*conf->public_key, *(conf->shared_secret));
@@ -1677,7 +1708,7 @@ struct n3n_runtime_data *edge_start_local (struct n3n_runtime_data *relay) {
 
     // with user/password authentication, the public key of the federation
     // is that of this supernode's
-    if(conf.shared_secret && !conf.federation_public_key) {
+    if(conf.auth_password && !conf.federation_public_key) {
         conf.federation_public_key = calloc(1, sizeof(n2n_private_public_key_t));
         if(conf.federation_public_key) {
             generate_private_key(*conf.federation_public_key, conf.relay.sn_federation);
@@ -1802,6 +1833,11 @@ void edge_term_conf (n2n_edge_conf_t *conf) {
     // FIXME: sometimes this points at illegal-to-free memory
     // free(conf->sessionname);
     free(conf->shared_secret);
+    if(conf->auth_password) {
+        memset(conf->auth_password, 0, strlen(conf->auth_password));
+        free(conf->auth_password);
+        conf->auth_password = NULL;
+    }
 }
 
 /** Deinitialise the edge and deallocate any owned memory. */
@@ -1818,6 +1854,7 @@ void edge_term (struct n3n_runtime_data * eee) {
         eee->conf.relay.community_file = NULL;
         eee->conf.relay.community_regex = NULL;
         eee->conf.mgmt_password = NULL;
+        eee->conf.auth_password = NULL;
         eee->conf.sessiondir = NULL;
         eee->conf.communities = NULL;
         eee->conf.community.users = NULL;

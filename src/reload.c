@@ -309,6 +309,7 @@ static void conf_release (n2n_edge_conf_t *conf) {
     free_named_communities(&conf->communities);
     // what edge_conf_prepare() worked out for user/password authentication
     free(conf->public_key);
+    free(conf->shared_secret);
     if(conf->shared_secret_ctx) {
         speck_deinit(conf->shared_secret_ctx);
     }

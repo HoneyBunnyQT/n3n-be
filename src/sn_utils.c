@@ -738,6 +738,11 @@ void sn_term (struct n3n_runtime_data *sss) {
     n3n_config_free_communities(&sss->conf);
 
     free(sss->conf.mgmt_password);
+    // of its own edge (supernode.tap), which leaves it to the supernode
+    if(sss->conf.auth_password) {
+        memset(sss->conf.auth_password, 0, strlen(sss->conf.auth_password));
+        free(sss->conf.auth_password);
+    }
 
 #ifndef _WIN32
     char unixsock[1024];

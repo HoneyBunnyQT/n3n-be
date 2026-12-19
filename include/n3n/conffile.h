@@ -30,7 +30,7 @@ enum n3n_conf_type {
     n3n_conf_transform,
     n3n_conf_headerenc,
     n3n_conf_compression,
-    n3n_conf_privatekey,
+    n3n_conf_password,      // kept as it is until it is derived, never dumped
     n3n_conf_publickey,
     n3n_conf_sockaddr,
     n3n_conf_n2n_sock_addr, // TODO: want to replace users with sockaddr

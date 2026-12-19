@@ -44,6 +44,7 @@ TESTS+=tests-sandbox
 TESTS+=tests-route-helper
 TESTS+=tests-ratelimit
 TESTS+=tests-loss-count
+TESTS+=tests-sha256
 
 .PHONY: all clean install
 all: $(TOOLS) $(TESTS)

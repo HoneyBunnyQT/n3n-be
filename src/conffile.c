@@ -368,17 +368,20 @@ try_uint32:
             }
             return -1;
         }
-        case n3n_conf_privatekey: {
-            n2n_private_public_key_t **val = (n2n_private_public_key_t **)valvoid;
+        case n3n_conf_password: {
+            // as it is: what key it makes depends on other options
+            // (auth.password_derivation, the user's name), see
+            // edge_conf_prepare()
+            char **val = (char **)valvoid;
             if(*val) {
+                memset(*val, 0, strlen(*val));
                 free(*val);
             }
-            *val = malloc(sizeof(**val));
-            if(!*val) {
-                return -1;
+            *val = strdup(value);
+            if(*val) {
+                return 0;
             }
-            generate_private_key(**val, value);
-            return 0;
+            return -1;
         }
         case n3n_conf_publickey: {
             n2n_private_public_key_t **val = (n2n_private_public_key_t **)valvoid;
@@ -779,8 +782,8 @@ static const char * stringify_option (void *conf, struct n3n_conf_option option,
             uint8_t *val = (uint8_t *)valvoid;
             return n3n_compression_id2str(*val);
         }
-        case n3n_conf_privatekey: {
-            // This uses a one-way hash, so cannot be dumped
+        case n3n_conf_password: {
+            // not to be shown
             return NULL;
         }
         case n3n_conf_publickey: {
@@ -952,8 +955,8 @@ static int option_storagesize (const struct n3n_conf_option option) {
             uint8_t *val = (uint8_t *)valvoid;
             return sizeof(*val);
         }
-        case n3n_conf_privatekey: {
-            n2n_private_public_key_t **val = (n2n_private_public_key_t **)valvoid;
+        case n3n_conf_password: {
+            char **val = (char **)valvoid;
             return sizeof(*val);
         }
         case n3n_conf_publickey: {
@@ -1151,8 +1154,16 @@ void n3n_config_free (void *conf) {
             }
             void *valvoid = base + option->offset;
             switch(option->type) {
+                case n3n_conf_password: {
+                    char **val = (char **)valvoid;
+                    if(*val) {
+                        memset(*val, 0, strlen(*val));
+                    }
+                    free(*val);
+                    *val = NULL;
+                    break;
+                }
                 case n3n_conf_strdup:
-                case n3n_conf_privatekey:
                 case n3n_conf_publickey:
                 case n3n_conf_sockaddr: {
                     void **val = (void **)valvoid;

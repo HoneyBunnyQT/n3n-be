@@ -25,6 +25,7 @@
 #include <string.h>      // for strlen, size_t
 
 #include "crypto/speck.h"  // for speck_context_t, speck_128_encrypt, speck_in
+#include "crypto/sha256.h" // for n3n_pbkdf2_sha256
 #include "curve25519.h"  // for curve25519
 #include "pearson.h"     // for pearson_hash_128, pearson_hash_256
 #include "portable_endian.h"  // for htole32
@@ -153,6 +154,41 @@ int bind_private_key_to_username (n2n_private_public_key_t prv, char *username) 
     memxor(prv, tmp, sizeof(n2n_private_public_key_t));
 
     return 0;
+}
+
+
+// PBKDF2 of a secret, its salt a label, a 0 and the name it belongs to
+static void kdf_slow (uint8_t out[32], const char *label, const char *name, const char *secret) {
+
+    uint8_t salt[128];
+    size_t label_len = strlen(label);
+    size_t name_len = strlen(name);
+
+    if(name_len > sizeof(salt) - label_len - 1) {
+        name_len = sizeof(salt) - label_len - 1;
+    }
+    memcpy(salt, label, label_len);
+    salt[label_len] = 0;
+    memcpy(salt + label_len + 1, name, name_len);
+    n3n_pbkdf2_sha256(out, 32, secret, strlen(secret), salt, label_len + 1 + name_len, N3N_KDF_ROUNDS);
+}
+
+
+void n3n_kdf_community_key (char out[N3N_KDF_KEY_HEX], const char *key, const char *community) {
+
+    uint8_t bin[32];
+
+    kdf_slow(bin, "n3n-be community key", community, key);
+    for(size_t i = 0; i < sizeof(bin); i++) {
+        snprintf(out + 2 * i, 3, "%02x", bin[i]);
+    }
+    memset(bin, 0, sizeof(bin));
+}
+
+
+void n3n_kdf_user_key (n2n_private_public_key_t prv, const char *username, const char *password) {
+
+    kdf_slow(prv, "n3n-be user password", username, password);
 }
 
 

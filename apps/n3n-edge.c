@@ -417,9 +417,12 @@ static void cmd_tools_keygen (int argc, char **argv, void *conf) {
         printf(
             N3N_PROGRAM " keygen tool\n"
             "\n"
-            "  usage: edge tools keygen <username> <password>\n"
+            "  usage: edge tools keygen <username> <password> [pbkdf2]\n"
             "\n"
             "     or  edge tools keygen <federation name>\n"
+            "\n"
+            "   with pbkdf2: for an edge with auth.password_derivation =\n"
+            "   pbkdf2, the key made slowly of the password\n"
             "\n"
             "   outputs a line to insert at supernode's community file for\n"
             "   user-and-password authentication or the config option\n"
@@ -436,8 +439,16 @@ static void cmd_tools_keygen (int argc, char **argv, void *conf) {
     n2n_private_public_key_t bin;  // 32 bytes public key binary output buffer
     char asc[44];   // 43 bytes + 0-terminator ascii string output
     bool fed;
+    bool slow = false;
 
     switch(argc) {
+        case 4:
+            if(strcmp(argv[3], "pbkdf2")) {
+                printf("Unknown derivation '%s', only pbkdf2 can follow the password\n", argv[3]);
+                exit(1);
+            }
+            slow = true;
+        // fallthrough
         case 3:
             private = argv[2];
             fed = false;
@@ -456,11 +467,16 @@ static void cmd_tools_keygen (int argc, char **argv, void *conf) {
     // to username but username and password are not interchangeable),
     // finally xor the result
     // in federation mode: only hash federation name, twice
-    generate_private_key(prv, private);
+    // with pbkdf2: slowly, the user's name as the salt, see auth.h
+    if(slow) {
+        n3n_kdf_user_key(prv, argv[1], private);
+    } else {
+        generate_private_key(prv, private);
 
-    if(!fed) {
-        // hash user name only if required
-        bind_private_key_to_username(prv, argv[1]);
+        if(!fed) {
+            // hash user name only if required
+            bind_private_key_to_username(prv, argv[1]);
+        }
     }
 
     // calculate the public key into binary output buffer
@@ -743,6 +759,9 @@ static int reload_load (void *_conf) {
     if(edge_conf_one_community(conf) != 0) {
         return -1;
     }
+    // its keys are never used: neither community.key nor auth.password
+    // changes while the edge runs
+    conf->compare_only = true;
     edge_conf_prepare(conf);
     return 0;
 }

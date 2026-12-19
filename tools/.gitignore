@@ -34,6 +34,7 @@ tests-sandbox
 tests-route-helper
 tests-ratelimit
 tests-loss-count
+tests-sha256
 tests-speck
 tests-tf
 tests-auth.exe
@@ -56,6 +57,7 @@ tests-sandbox.exe
 tests-route-helper.exe
 tests-ratelimit.exe
 tests-loss-count.exe
+tests-sha256.exe
 tests-speck.exe
 tests-tf.exe
 tests-fec

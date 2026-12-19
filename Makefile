@@ -135,6 +135,7 @@ OBJS=\
 	src/crypto/cc20_ssse3.o \
 	src/crypto/curve25519.o \
 	src/crypto/pearson.o \
+	src/crypto/sha256.o \
 	src/crypto/speck.o \
 	src/crypto/speck_avx2.o \
 	src/crypto/speck_avx512.o \

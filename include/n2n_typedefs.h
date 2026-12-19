@@ -540,6 +540,7 @@ struct n3n_conf_community {
     uint8_t compression;                             /**< Compress outgoing data packets before encryption */
     int fec;                                         /**< Forward error correction sent, N3N_FEC_MODE_*, see fec.h */
     char                     *encrypt_key;
+    int key_derivation;                              /**< how the cipher's key is made of it, N3N_KDF_*, see auth.h */
     // only on a supernode
     n2n_ip_subnet_t network;                         /**< for the auto ip address service, network byte order; 0 to choose one */
     struct n3n_conf_strlist *users;                  /**< "name public-key" of each user allowed, see community.user */
@@ -551,6 +552,10 @@ typedef struct n2n_edge_conf {
     n2n_desc_t dev_desc;                             /**< The device description (hint) */
     char name[N3N_NAME_SIZE];                        /**< A longer name, announced to the peers (connection.name), "" for none */
     n2n_private_public_key_t *public_key;            /**< edge's public key (for user/password based authentication) */
+    char *auth_password;                             /**< the user's password (auth.password), until edge_conf_prepare() made the keys of it */
+    int password_derivation;                         /**< how the user's key is made of it, N3N_KDF_*, see auth.h */
+    char cipher_key[65];                             /**< with community.key_derivation = pbkdf2: what takes the key's place for the ciphers, "" else */
+    bool compare_only;                               /**< loaded only to be held against the running one (reload.c): no keys made slowly for it */
     n2n_private_public_key_t *shared_secret;         /**< shared secret derived from federation public key, username and password */
     speck_context_t *shared_secret_ctx;              /**< context holding the roundkeys derived from shared secret */
     n2n_private_public_key_t *federation_public_key; /**< federation public key provided by command line */

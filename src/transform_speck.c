@@ -34,6 +34,7 @@
 #include "n2n.h"             // for n2n_trans_op_t
 #include "n2n_define.h"
 #include "n2n_typedefs.h"
+#include "auth.h"            // for n3n_cipher_key
 #include "pearson.h"         // for pearson_hash_256
 
 
@@ -166,8 +167,9 @@ static int setup_speck_key (transop_speck_t *priv, const uint8_t *key, ssize_t k
 int n2n_transop_speck_init (const n2n_edge_conf_t *conf, n2n_trans_op_t *ttt) {
 
     transop_speck_t *priv;
-    const u_char *encrypt_key = (const u_char *)conf->community.encrypt_key;
-    size_t encrypt_key_len = strlen(conf->community.encrypt_key);
+    // community.key, or what community.key_derivation made of it
+    const u_char *encrypt_key = (const u_char *)n3n_cipher_key(conf);
+    size_t encrypt_key_len = strlen((const char *)encrypt_key);
 
     memset(ttt, 0, sizeof(*ttt));
     ttt->transform_id = N2N_TRANSFORM_ID_SPECK;
